@@ -111,6 +111,8 @@ flowchart LR
 
 ### 方式一：使用 harness-desktop
 
+**v0.3.3-rc.1 兼容范围：** DeepSeek Harness `0.2.2-rc.5` 或 `0.2.3-alpha.3`，Node.js `24.22.3+`（24.x）或 `26.13.1+`。本包是独立社区插件，不是官方 Computer Use。请先在独立 profile 中只启用这一套桌面操作插件，避免工具混用。
+
 普通桌面用户建议先下载 [harness-desktop](https://github.com/988hj7tczd-oss/harness-desktop/releases)。它是一个开箱即用的 DeepSeek Harness 桌面客户端，支持 macOS、Windows 和 Linux。
 
 ```text
@@ -431,6 +433,8 @@ It can inspect desktop windows, expose actionable AX/UIA elements, use a screens
 ## Quick Start
 
 ### Recommended desktop experience
+
+**v0.3.3-rc.1 compatibility:** DeepSeek Harness `0.2.2-rc.5` or `0.2.3-alpha.3`, with Node.js `24.22.3+` (24.x) or `26.13.1+`. This is the independent community plugin, not the built-in Computer Use bundle. Try it on its own in an isolated profile before using it in your everyday profile.
 
 Download [harness-desktop](https://github.com/988hj7tczd-oss/harness-desktop/releases), the ready-to-use DeepSeek Harness desktop client. After the host is installed, install this plugin and restart the host.
 

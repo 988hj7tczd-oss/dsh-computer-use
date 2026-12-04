@@ -22,7 +22,7 @@ test('host-owned DSH packages are peers, not runtime dependencies', () => {
     )
     assert.equal(
       manifest.peerDependencies?.[packageName],
-      packageName.endsWith('dsh-tools') ? '>=0.1.2-rc.1 <0.2.0' : '>=3.18.2 <4',
+      packageName.endsWith('dsh-tools') ? '0.2.2-rc.5 || 0.2.3-alpha.3' : '>=3.18.2 <4 || 3.20.0-alpha.2',
       `${packageName} must declare the tested host compatibility range`,
     )
     assert.ok(
@@ -37,4 +37,13 @@ test('package-lock records the same host-first dependency contract', () => {
   assert.equal(root.dependencies, undefined)
   assert.deepEqual(root.peerDependencies, manifest.peerDependencies)
   assert.deepEqual(root.devDependencies, manifest.devDependencies)
+})
+
+test('store metadata and the host preflight use the same audited version allowlist', () => {
+  assert.equal(manifest.engines.dsh, manifest.peerDependencies['@deepseek-ai/dsh-tools'])
+  assert.equal(manifest.engines.dsh, manifest.dsh.compatibility.dsh)
+  assert.equal(manifest.engines.node, manifest.dsh.compatibility.node)
+  assert.deepEqual(lockfile.packages[''].engines, manifest.engines)
+  assert.equal(lockfile.packages[''].version, manifest.version)
+  assert.equal(lockfile.version, manifest.version)
 })
