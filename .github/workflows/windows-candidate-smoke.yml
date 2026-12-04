@@ -403,6 +403,20 @@ jobs:
           [IO.File]::WriteAllBytes($patchFile, [Convert]::FromBase64String($patchText))
           git apply --check $patchFile
           git apply $patchFile
+          # This existing PATH fixture uses POSIX paths; make its mocked platform explicit.
+          $fix = @'
+          const fs = require('node:fs');
+          const p = 'tests/resolve-bin.test.mjs';
+          const source = fs.readFileSync(p, 'utf8');
+          const at = source.indexOf('resolveBin finds a driver on PATH');
+          const call = source.indexOf('resolveBin({', at);
+          if (at < 0 || call < 0) throw new Error('POSIX PATH fixture not found');
+          const pos = call + 'resolveBin({'.length;
+          fs.writeFileSync(p, source.slice(0, pos) + ' platform: "linux", ' + source.slice(pos));
+          '@
+          $fixtureScript = Join-Path $env:RUNNER_TEMP 'set-path-fixture.cjs'
+          Set-Content -Encoding UTF8 $fixtureScript $fix
+          node $fixtureScript
           npm.cmd ci --ignore-scripts --no-audit --no-fund
           npm.cmd test
           npm.cmd pack --ignore-scripts --pack-destination $env:RUNNER_TEMP
