@@ -26,7 +26,7 @@
 | 入口 | 作用 | Link |
 |---|---|---|
 | **harness-desktop** | 开箱即用的 DeepSeek Harness 桌面客户端 · Ready-to-use desktop client | [下载 / Download](https://github.com/988hj7tczd-oss/harness-desktop/releases) |
-| **AI House** | 发现 AI 工具、模型和 Agent · Discover AI tools and agents | [工具中心 / Tools](https://www.aibunkhouse.com/tools) |
+| **AI House** | 用一个小任务验收电脑操作，并交流使用经验 · A practical Computer Use checklist and community discussion | [实测与讨论 / Field guide & discussion](https://www.aibunkhouse.com/forum/post?id=22) · [工具中心 / Tools](https://www.aibunkhouse.com/tools) |
 | **npm** | 安装和查看包信息 · Install and inspect the package | [dsh-computer-use](https://www.npmjs.com/package/dsh-computer-use) |
 | **awesome-dsh-plugin** | 发现更多 DeepSeek Harness 插件 · Discover more plugins | [Plugin list](https://github.com/988hj7tczd-oss/awesome-dsh-plugin) |
 | **Gitee 镜像** | 国内访问入口 · China mirror | [Gitee](https://gitee.com/jerryweizhihao/dsh-computer-use) |
