@@ -403,18 +403,16 @@ jobs:
           [IO.File]::WriteAllBytes($patchFile, [Convert]::FromBase64String($patchText))
           git apply --check $patchFile
           git apply $patchFile
-          # This existing PATH fixture uses POSIX paths; make its mocked platform explicit.
+          # Keep the simulated platform's path implementation independent of the runner OS.
           $fix = @'
           const fs = require('node:fs');
-          const p = 'tests/resolve-bin.test.mjs';
-          const source = fs.readFileSync(p, 'utf8');
-          const at = source.indexOf('resolveBin finds a driver on PATH');
-          const call = source.indexOf('resolveBin({', at);
-          if (at < 0 || call < 0) throw new Error('POSIX PATH fixture not found');
-          const pos = call + 'resolveBin({'.length;
-          fs.writeFileSync(p, source.slice(0, pos) + ' platform: "linux", ' + source.slice(pos));
+          const p = 'lib/cua.js';
+          const old = fs.readFileSync(p, 'utf8');
+          const fixed = old.replace("import { join, win32 } from 'node:path'", "import { posix, win32 } from 'node:path'").replace('? win32.join : join','? win32.join : posix.join');
+          if (!fixed.includes('posix.join') || fixed === old) throw new Error('Expected path helper was not found');
+          fs.writeFileSync(p, fixed);
           '@
-          $fixtureScript = Join-Path $env:RUNNER_TEMP 'set-path-fixture.cjs'
+          $fixtureScript = Join-Path $env:RUNNER_TEMP 'cross-platform-path.cjs'
           Set-Content -Encoding UTF8 $fixtureScript $fix
           node $fixtureScript
           npm.cmd ci --ignore-scripts --no-audit --no-fund
