@@ -18,3 +18,14 @@ grant permissions, or execute native actions. The existing plugin is unchanged.
 
 Remaining: connect the active Harness Agent and an approved real execution
 adapter, validate actual resource isolation, and run native desktop tests.
+
+## Local Harness smoke test
+
+On Linux with the pinned Harness CLI installed, run:
+`node tests/fixtures/run-harness-swarm.mjs /absolute/path/to/dsh`.
+
+The harness creates a fresh profile, binds the mocked streaming provider to
+loopback, and registers a test-only tool via the actual Harness tool registry.
+It verifies Agent model-route metadata and caller-signal plumbing without real
+credentials. The prompt-to-tool response is scripted and results are applied
+to an isolated in-memory form, not an OS desktop. The fixture is not packaged.
