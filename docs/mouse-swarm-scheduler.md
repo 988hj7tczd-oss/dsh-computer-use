@@ -29,3 +29,13 @@ loopback, and registers a test-only tool via the actual Harness tool registry.
 It verifies Agent model-route metadata and caller-signal plumbing without real
 credentials. The prompt-to-tool response is scripted and results are applied
 to an isolated in-memory form, not an OS desktop. The fixture is not packaged.
+
+### Chromium fixture
+
+For the optional browser variant, use a temporary npm project containing
+`playwright-core@1.65.2` and `@sparticuz/chromium@158.0.0`, then pass its
+absolute directory as the CLI's second argument. The runner checks actual
+DOM field values and one form submission event, as well as rendered canvas
+strokes from three overlapping synthetic browser pointers. The page is
+offline and no external application or real account is touched. DOM values
+and browser-generated pointer events are **not** native desktop input.

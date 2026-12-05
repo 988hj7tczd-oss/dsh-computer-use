@@ -11,11 +11,13 @@ import { promisify } from 'node:util'
 const host = process.argv[2]
 if (!host) throw Error('Pass the path to the installed deepseek dsh executable')
 const cli=resolve(host), exec=promisify(execFile)
+const browserDeps=process.argv[3]?resolve(process.argv[3]):null
 const root=await mkdtemp(join(tmpdir(),'dsh-swarm-fixture-'))
 const plugin=fileURLToPath(new URL('harness-swarm-plugin.mjs',import.meta.url))
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>
   ['PATH','LANG','LC_ALL','TZ','SYSTEMROOT','WINDIR'].includes(k)))
 Object.assign(env,{DSH_HOME:join(root,'home'),HOME:root,DSH_SWARM_FIXTURE_KEY:'test-placeholder'})
+if(browserDeps) env.DSH_SWARM_BROWSER_DEPS=browserDeps
 const opts={cwd:root,env,timeout:35_000,maxBuffer:2_000_000}
 const seen=new Map(), errors=[]
 const server=createServer(async(req,res)=>{
@@ -29,7 +31,7 @@ const server=createServer(async(req,res)=>{
     const user=b.messages?.find(m=>m.role==='user')
     const userText=typeof user?.content==='string'?user.content:
       user?.content?.filter?.(part=>part.type==='text').map(part=>part.text).join('\n')
-    const match=String(userText).match(/^(SINGLE|FORM|INVALID):/)
+    const match=String(userText).match(/^(SINGLE|FORM|INVALID|CANVAS):/)
     const result=b.messages?.find(m=>m.role==='tool')
     if(match && result) seen.set(match[1],typeof result.content==='string'?result.content:
       result.content?.filter?.(part=>part.type==='text').map(part=>part.text).join('\n'))
@@ -37,7 +39,7 @@ const server=createServer(async(req,res)=>{
     const fields=match?.[1]==='SINGLE'?['profile']:match?.[1]==='INVALID'?['profile','profile']:['profile','address','order']
     const invoke=match && !result
     const delta=invoke?{role:'assistant',tool_calls:[{index:0,id:'call_'+match[1].toLowerCase(),type:'function',
-      function:{name:'computer_swarm_fixture',arguments:JSON.stringify({fields,submit:match[1]!=='SINGLE'})}}]}:
+      function:{name:'computer_swarm_fixture',arguments:JSON.stringify({fields,submit:match[1]==='FORM'||match[1]==='INVALID',canvas:match[1]==='CANVAS'})}}]}:
       {role:'assistant',content:match?'Fixture result received.':'Fixture smoke test'}
     res.writeHead(200,{'Content-Type':'text/event-stream'})
     for(const d of [delta,{}]) res.write('data: '+JSON.stringify({id:'chatcmpl-fixture',object:'chat.completion.chunk',created:1,
@@ -69,7 +71,9 @@ try {
     - id: swarm-fixture-tool
       name: ${JSON.stringify(plugin)}
 `)
-  for(const [scenario,wantPeak,wantSubmit] of [['SINGLE',1,0],['FORM',3,1],['INVALID',0,0]]) {
+  const scenarios=[['SINGLE',1,0],['FORM',3,1],['INVALID',0,0]]
+  if(browserDeps) scenarios.push(['CANVAS',3,0])
+  for(const [scenario,wantPeak,wantSubmit] of scenarios) {
     const {stdout}=await exec(cli,['headless','--approval-policy','never','--json',
       scenario+': Complete the isolated synthetic form task.'],opts)
     assert.equal(errors.length,0)
@@ -89,6 +93,17 @@ try {
     assert.equal(report.distinctCursors,wantPeak)
     assert.equal(report.submitted,wantSubmit)
     assert.deepEqual(report.route,{provider:'swarm-fixture',model:'scripted-fixture'})
+    if(browserDeps){
+      assert.equal(report.browser.submitted,wantSubmit)
+      if(scenario==='CANVAS'){
+        assert.equal(report.browser.hasInk,true)
+        assert.equal(report.browser.peakPointers,3)
+        assert.equal(report.browser.strokes.length,3)
+        assert.equal(new Set(report.browser.strokes.map(s=>s.pointer)).size,3)
+        assert.deepEqual(report.browser.strokes.map(s=>s.from[0]).sort((a,b)=>a-b),[20,85,150])
+      }else for(const [id,value] of Object.entries(report.browser.fields))
+        assert.equal(value,expected.includes(id)?'fixture:'+id:'')
+    }
     console.log(JSON.stringify({version:version.trim(),scenario,...report}))
   }
 } finally {

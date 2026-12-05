@@ -1,5 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { registerHarnessSwarm } from '../../lib/harness-swarm.js'
+import { openBrowserFixture } from './swarm-browser.mjs'
 import { currentRoute } from '../../lib/vision.js'
 
 export const name = 'dsh-swarm-test-fixture'
@@ -13,9 +14,14 @@ export function apply(ctx) {
     parameters:{
       fields:{type:'array',required:true,items:{type:'string',enum:fields}},
       submit:{type:'boolean',required:true},
+      canvas:{type:'boolean'},
     },
-    open({fields:selected,submit},exec){
+    async open({fields:selected,submit,canvas=false},exec){
       if (!selected.length || selected.length>fields.length || new Set(selected).size!==selected.length) throw Error('Invalid test fields')
+      if (canvas&&submit) throw Error('Canvas cannot submit a form')
+      const browser=process.env.DSH_SWARM_BROWSER_DEPS ?
+        await openBrowserFixture(process.env.DSH_SWARM_BROWSER_DEPS,exec.signal) : null
+      if (canvas&&!browser) throw Error('Canvas needs browser fixture')
       const values=new Map(), cursors=new Set()
       let active=0,peak=0,submitted=0
       const tasks = selected.map(id=>({id,goal:id,window:fixtureWindow,mode:'interact'}))
@@ -26,8 +32,9 @@ export function apply(ctx) {
         async run({id},scope){
           const o=scope.recordObservation(fixtureWindow)
           if(id==='submit'){
-            scope.commit(fixtureWindow,o,()=>{
+            await scope.commit(fixtureWindow,o,async()=>{
               if(!selected.every(field=>values.get(field)===('fixture:'+field))) throw Error('Incorrect fields')
+              if(browser) await browser.submit(selected)
               submitted++
             })
             return
@@ -35,11 +42,19 @@ export function apply(ctx) {
           cursors.add(scope.cursorSession)
           active++; peak=Math.max(active,peak)
           try {
+            if (canvas) await scope.commit(fixtureWindow,o,()=>browser.pointer(id,scope.slot,'pointerdown'),{resource:id})
             await wait(35,undefined,{signal:scope.signal})
-            scope.commit(fixtureWindow,o,()=>values.set(id,'fixture:'+id),{resource:id})
+            const last=canvas?scope.recordObservation(fixtureWindow):o
+            await scope.commit(fixtureWindow,last,async()=>{
+              if(canvas) await browser.pointer(id,scope.slot,'pointerup')
+              else if(browser) await browser.write(id)
+              values.set(id,'fixture:'+id)
+            },{resource:id})
           } finally {active--}
         },
-        report:()=>({fixture:true,peakWorkers:peak,distinctCursors:cursors.size,written:[...values.keys()],submitted,route:currentRoute(exec)}),
+        report:async()=>({fixture:true,peakWorkers:peak,distinctCursors:cursors.size,written:[...values.keys()],
+          submitted,route:currentRoute(exec),browser:await browser?.state()}),
+        dispose:()=>browser?.close(),
       }
     }
   })
