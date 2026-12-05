@@ -39,3 +39,10 @@ DOM field values and one form submission event, as well as rendered canvas
 strokes from three overlapping synthetic browser pointers. The page is
 offline and no external application or real account is touched. DOM values
 and browser-generated pointer events are **not** native desktop input.
+
+## 0.3.3 branch status
+
+Version 0.3.3 on the test branch is a development snapshot, not an npm or
+GitHub Release. The distributed plugin's normal desktop path does not select
+the swarm scheduler yet. Branch CI runs regression checks on Ubuntu, macOS
+and Windows. This is separate from native desktop and live model acceptance.
