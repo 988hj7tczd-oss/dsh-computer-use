@@ -32,3 +32,20 @@ test('registers all 12 tools with the installed DSH tool package without desktop
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('opt-in smart plan uses the real tool definition and never calls the desktop', async () => {
+  const { apply } = await import('../index.js')
+  const tools = new Map()
+  apply({tools:{register(t){tools.set(t.name,t)}},approval:{}},{ttlMs:30_000,cursorTheme:'',smartPlanner:true})
+  assert.equal(tools.size,13)
+  const plan = tools.get('computer_plan')
+  const good=await plan.execute({tasks:[
+    {id:'a',goal:'Read fixture A',mode:'observe',window:{pid:1,windowId:10}},
+    {id:'b',goal:'Read fixture B',mode:'observe',window:{pid:2,windowId:20}},
+  ]})
+  assert.equal(good.ok,true)
+  const result=JSON.parse(good.result)
+  assert.equal(result.previewOnly,true)
+  assert.deepEqual(result.waves[0].map(t=>t.mouse),[1,2])
+  await assert.rejects(plan.execute({tasks:[{id:'bad',goal:'Unknown window',mode:'observe'}]}), {code:'INVALID_ARGS'})
+})
