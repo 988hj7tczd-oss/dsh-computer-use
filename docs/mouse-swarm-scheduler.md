@@ -44,5 +44,6 @@ and browser-generated pointer events are **not** native desktop input.
 
 Version 0.3.3 on the test branch is a development snapshot, not an npm or
 GitHub Release. The distributed plugin's normal desktop path does not select
-the swarm scheduler yet. Branch CI runs regression checks on Ubuntu, macOS
-and Windows. This is separate from native desktop and live model acceptance.
+the swarm scheduler yet. Branch CI adds regression checks on macOS
+and Windows. Linux was tested separately in the cloud. These checks do not
+replace native desktop and live model acceptance.

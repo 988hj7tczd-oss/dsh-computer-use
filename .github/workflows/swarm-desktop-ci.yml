@@ -1,0 +1,35 @@
+name: Mouse swarm compatibility
+
+on:
+  push:
+    branches: [feat/smart-mouse-prototype]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Regression (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+      - name: Syntax checks
+        run: |
+          for f in index.js lib/*.js; do node --check "$f" || exit; done
+          bash -n install.sh
+          bash -n uninstall.sh
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
