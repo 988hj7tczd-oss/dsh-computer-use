@@ -1,8 +1,15 @@
 # dsh-computer-use
 
-> **让 DeepSeek Harness 像人一样操作桌面。** 观察屏幕、定位界面元素、移动独立虚拟光标、点击、输入、滚动和拖拽。
+> **让 DeepSeek Harness 操作真实桌面。下一步：多鼠标集群。** 多个虚拟光标分工，各自对准不同的界面目标。这是我们正在探索的方向。
 >
-> **Give DeepSeek Harness a safe, observable Computer Use layer.** Observe desktop applications, locate UI elements, and act through an isolated virtual cursor.
+> **Desktop control for DeepSeek Harness, with multi-cursor swarm in development.**
+
+![多鼠标集群概念图：三只不同颜色的虚拟光标指向虚构界面上的不同控件](assets/multi-cursor-swarm-concept.jpg)
+
+*概念图 / Concept illustration：虚构界面，非实测截图。*
+
+- **[v0.3.3 正式版 / Stable](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3)：** 单虚拟鼠标，已在 macOS 和 Windows 10 桌面验收。
+- **[多鼠标集群实验版 / Experimental swarm](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3-swarm.1)：** 可试用受限的批量点击调度；原生桌面操作仍按顺序执行，多光标并行尚未交付。
 
 [![CI](https://github.com/988hj7tczd-oss/dsh-computer-use/actions/workflows/ci.yml/badge.svg)](https://github.com/988hj7tczd-oss/dsh-computer-use/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/dsh-computer-use)](https://www.npmjs.com/package/dsh-computer-use)
@@ -88,7 +95,7 @@ flowchart LR
 | 滚动与拖拽 | 支持上下左右滚动和窗口本地截图坐标拖拽 |
 | 应用管理 | 列出运行中的应用，后台启动应用，按需前置窗口 |
 | 安全护栏 | 快照 TTL、应用白名单、危险操作审批、密码框保护 |
-| 跨平台 | macOS 已验证；Windows/Linux 需按真实环境完成平台验收 |
+| 跨平台 | macOS 与 Windows 10 已完成稳定版桌面验收；Windows 11 和 Linux 原生桌面尚未验收 |
 
 ## 12 个模型工具
 
@@ -339,7 +346,7 @@ computer_click(x=640, y=420)
 | 平台 | 状态 | 说明 |
 |---|---|---|
 | macOS | ✅ 已验证 | 可能需要 Accessibility 和 Screen Recording 权限 |
-| Windows | ⛔ BLOCKED | 当前无 Windows 10/11 真机；路径和按键逻辑已测试，真实 GUI 未验收 |
+| Windows 10 | ✅ 已验证 | 同一稳定版包已在飞牛 Windows 10 22H2 虚拟机完成 Harness 桌面操作、回读与卸载；Windows 11 未实测 |
 | Linux | ⛔ 未验证 | 桌面环境、Accessibility 栈和窗口管理器可能影响元素识别 |
 
 测试通过不代表所有应用的界面树都完全一致。AX/UIA 不完整时，请使用 `native` 或 `vision` 模式，并在提交问题时附上操作系统、目标应用和 `screen_observe` 输出。
