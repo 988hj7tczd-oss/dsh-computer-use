@@ -111,7 +111,7 @@ flowchart LR
 
 ### 方式一：使用 harness-desktop
 
-**v0.3.3 兼容范围：** DeepSeek Harness `0.2.2-rc.5` 或 `0.2.3-alpha.3`，Node.js `24.22.3+`（24.x）或 `26.13.1+`。本包是独立社区插件，不是官方 Computer Use。请先在独立 profile 中只启用这一套桌面操作插件，避免工具混用。
+**v0.3.3 兼容范围：** DeepSeek Harness `0.2.2-rc.5` 、`0.2.3-alpha.2` 或 `0.2.3-alpha.3`，Node.js `24.22.3+`（24.x）或 `26.13.1+`。本包是独立社区插件，不是官方 Computer Use。请先在独立 profile 中只启用这一套桌面操作插件，避免工具混用。
 
 **Windows 驱动前置：** 仅安装插件不会启动 Cua Driver。请使用 Cua Driver 已安装的启动方式，或在当前 Windows 桌面用户的终端运行驱动全路径加 `serve`；保持该进程运行。打开 Harness 新会话后，先让它打开计算器并点按按钮，确认读回结果。此版是单虚拟鼠标，不包含多鼠标并行。
 
@@ -436,7 +436,7 @@ It can inspect desktop windows, expose actionable AX/UIA elements, use a screens
 
 ### Recommended desktop experience
 
-**v0.3.3 compatibility:** DeepSeek Harness `0.2.2-rc.5` or `0.2.3-alpha.3`, with Node.js `24.22.3+` (24.x) or `26.13.1+`. This is the independent community plugin, not the built-in Computer Use bundle. Try it on its own in an isolated profile before using it in your everyday profile.
+**v0.3.3 compatibility:** DeepSeek Harness `0.2.2-rc.5` , `0.2.3-alpha.2`, or `0.2.3-alpha.3`, with Node.js `24.22.3+` (24.x) or `26.13.1+`. This is the independent community plugin, not the built-in Computer Use bundle. Try it on its own in an isolated profile before using it in your everyday profile.
 
 **Windows driver prerequisite:** Installing the plugin does not start Cua Driver. Start the installed driver in the current interactive Windows user session (run the full driver executable path with `serve`), and leave the process running. In a new Harness session, launch Calculator and verify click readback. This is the single-pointer release, not native parallel multi-pointer input.
 

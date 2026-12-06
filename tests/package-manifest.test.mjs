@@ -22,7 +22,7 @@ test('host-owned DSH packages are peers, not runtime dependencies', () => {
     )
     assert.equal(
       manifest.peerDependencies?.[packageName],
-      packageName.endsWith('dsh-tools') ? '0.2.2-rc.5 || 0.2.3-alpha.3' : '>=3.18.2 <4 || 3.20.0-alpha.2',
+      packageName.endsWith('dsh-tools') ? '0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3' : '>=3.18.2 <4 || 3.20.0-alpha.2',
       `${packageName} must declare the tested host compatibility range`,
     )
     assert.ok(
