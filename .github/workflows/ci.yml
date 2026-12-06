@@ -7,7 +7,14 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +44,11 @@ jobs:
       - name: Check whitespace errors
         run: git diff --check
 
+      - name: Verify packed file list
+        run: npm pack --dry-run --ignore-scripts
+
       - name: Theme generator sanity (make_theme.py)
+        if: runner.os == 'Linux'
         run: |
           python3 tools/make_theme.py --output /tmp/theme.lottie
           python3 -c "import zipfile,json; z=zipfile.ZipFile('/tmp/theme.lottie'); assert json.loads(z.read('cua/theme.json'))['id']=='com.dsh.computeruse.rainbow'; print('theme OK')"
