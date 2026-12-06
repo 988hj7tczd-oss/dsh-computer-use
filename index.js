@@ -31,6 +31,8 @@ import {
 import { guard } from './lib/guard.js'
 import { buildDesktopPlan } from './lib/task-planner.js'
 import { cuaCall, CUA_SESSION } from './lib/cua.js'
+import { registerHarnessSwarm } from './lib/harness-swarm.js'
+import { createDesktopSwarmAdapter } from './lib/desktop-swarm.js'
 
 export const name = 'dsh-computer-use'
 
@@ -49,6 +51,9 @@ export const Config = z.object({
   /** 原生直读截图策略：auto（PNG 超限额时自动降级 zoom JPEG）/ full（始终原图 PNG）/ compact（始终 ≤500px JPEG）。 */
   nativeImage: z.union(['auto', 'full', 'compact']).default('auto'),
   smartPlanner: z.boolean().default(false),
+  swarmApp: z.string().default(''),
+  swarmWindowTitle: z.string().default(''),
+  swarmButtons: z.array(z.string()).default([]),
   /** 旧配置兼容；不读取、不使用。 */
   visionProvider: z.string().default('deepseek-official'),
   /** Mode D 观察者模型（需声明 image 输入）。 */
@@ -146,6 +151,11 @@ export function apply(ctx, config) {
       return { ok: false, result: `✗ ${err.message}` }
     }
   }
+
+  const desktopSwarm = createDesktopSwarmAdapter(ctx, {
+    ...cfg, swarmApp:config.swarmApp, swarmWindowTitle:config.swarmWindowTitle, swarmButtons:config.swarmButtons,
+  })
+  if (desktopSwarm) registerHarnessSwarm(ctx, desktopSwarm)
 
   if (config.smartPlanner) ctx.tools.register(defineTool({
     name:'computer_plan',

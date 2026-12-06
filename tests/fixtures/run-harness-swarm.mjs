@@ -31,15 +31,15 @@ const server=createServer(async(req,res)=>{
     const user=b.messages?.find(m=>m.role==='user')
     const userText=typeof user?.content==='string'?user.content:
       user?.content?.filter?.(part=>part.type==='text').map(part=>part.text).join('\n')
-    const match=String(userText).match(/^(SINGLE|FORM|INVALID|CANVAS):/)
+    const match=String(userText).match(/^(SINGLE|FORM|INVALID|CANVAS|BUTTON):/)
     const result=b.messages?.find(m=>m.role==='tool')
     if(match && result) seen.set(match[1],typeof result.content==='string'?result.content:
       result.content?.filter?.(part=>part.type==='text').map(part=>part.text).join('\n'))
     if(match && !result) assert.ok(tool,'Harness did not offer the fixture tool')
-    const fields=match?.[1]==='SINGLE'?['profile']:match?.[1]==='INVALID'?['profile','profile']:['profile','address','order']
+    const fields=['SINGLE','BUTTON'].includes(match?.[1])?['profile']:match?.[1]==='INVALID'?['profile','profile']:['profile','address','order']
     const invoke=match && !result
     const delta=invoke?{role:'assistant',tool_calls:[{index:0,id:'call_'+match[1].toLowerCase(),type:'function',
-      function:{name:'computer_swarm_fixture',arguments:JSON.stringify({fields,submit:match[1]==='FORM'||match[1]==='INVALID',canvas:match[1]==='CANVAS'})}}]}:
+      function:{name:'computer_swarm_fixture',arguments:JSON.stringify({fields,submit:match[1]==='FORM'||match[1]==='INVALID',canvas:match[1]==='CANVAS',counter:match[1]==='BUTTON'})}}]}:
       {role:'assistant',content:match?'Fixture result received.':'Fixture smoke test'}
     res.writeHead(200,{'Content-Type':'text/event-stream'})
     for(const d of [delta,{}]) res.write('data: '+JSON.stringify({id:'chatcmpl-fixture',object:'chat.completion.chunk',created:1,
@@ -72,10 +72,10 @@ try {
       name: ${JSON.stringify(plugin)}
 `)
   const scenarios=[['SINGLE',1,0],['FORM',3,1],['INVALID',0,0]]
-  if(browserDeps) scenarios.push(['CANVAS',3,0])
+  if(browserDeps) scenarios.push(['CANVAS',3,0],['BUTTON',1,0])
   for(const [scenario,wantPeak,wantSubmit] of scenarios) {
     const {stdout}=await exec(cli,['headless','--approval-policy','never','--json',
-      scenario+': Complete the isolated synthetic form task.'],opts)
+      scenario+': '+(scenario==='BUTTON'?'Find the named button, click it once and verify the visible counter.':'Complete the isolated synthetic form task.')],opts)
     assert.equal(errors.length,0)
     const final=stdout.trim().split('\n').map(line=>JSON.parse(line)).findLast(row=>row.type==='final')
     assert.equal(final?.reason?.kind,'completed')
@@ -87,7 +87,7 @@ try {
     const {ok,statuses,report}=JSON.parse(seen.get(scenario))
     assert.equal(ok,true)
     assert.ok(Object.values(statuses).every(x=>x.status==='completed'))
-    const expected=wantPeak===1?['profile']:['profile','address','order']
+    const expected=scenario==='BUTTON'?[]:wantPeak===1?['profile']:['profile','address','order']
     assert.deepEqual([...report.written].sort(),expected.sort())
     assert.equal(report.peakWorkers,wantPeak)
     assert.equal(report.distinctCursors,wantPeak)
@@ -95,7 +95,12 @@ try {
     assert.deepEqual(report.route,{provider:'swarm-fixture',model:'scripted-fixture'})
     if(browserDeps){
       assert.equal(report.browser.submitted,wantSubmit)
-      if(scenario==='CANVAS'){
+      if(scenario==='BUTTON'){
+        assert.deepEqual(report.readback,{before:0,after:1})
+        assert.deepEqual(report.browser.clicks,[{trusted:true,target:'Record one click'}])
+        assert.equal(report.browser.unrelated,0)
+        assert.ok(Object.values(report.browser.fields).every(value=>value===''))
+      }else if(scenario==='CANVAS'){
         assert.equal(report.browser.hasInk,true)
         assert.equal(report.browser.peakPointers,3)
         assert.equal(report.browser.strokes.length,3)

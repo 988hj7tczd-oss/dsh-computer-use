@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Harness Native Acceptance Fixture</title>
+<style>
+body{font:17px system-ui;max-width:900px;margin:30px auto;padding:0 18px;color:#16203a;background:#f6f8ff}
+section{background:white;padding:16px;border-radius:12px;margin:12px 0}
+button,input{font:inherit;margin:3px;padding:7px} label{display:inline-block;margin-right:12px}
+#canvas{position:relative;height:190px;background:#eff4fc;border:1px solid #809bc1;touch-action:none;user-select:none}
+.tile{position:absolute;display:grid;place-items:center;width:88px;height:42px;background:#304d87;color:white;border-radius:8px;touch-action:none}
+output,strong{font-weight:700} pre{max-height:240px;overflow:auto;font-size:13px}
+</style>
+<h1>Harness Native Acceptance Fixture</h1>
+<p>Local test data only. No network, login, or real form submission.</p>
+<section aria-label="Button verification">
+<button id="clickTarget" type="button">Record one click</button>
+<label for="count">Verified counter</label><input id="count" value="0" readonly>
+<button id="unrelated" type="button">Unrelated button</button>
+</section>
+<section aria-label="Form verification">
+<form id="form">
+<label>Profile <input id="profile" required></label>
+<label>Address <input id="address" required></label>
+<label>Order <input id="order" required></label>
+<div id="dynamic"></div>
+<button id="submit" type="submit">Finalize test form</button>
+</form>
+<button id="add" type="button">Add test field</button>
+<button id="remove" type="button">Remove test field</button>
+<label for="submitCount">Finalized counter</label><input id="submitCount" value="0" readonly>
+</section>
+<section aria-label="Drag verification">
+<p>Move blue tiles separately. End coordinates and overlapping pointer intervals are logged.</p>
+<div id="canvas"><div id="tile-a" class="tile" style="left:15px;top:18px">Tile A</div>
+<div id="tile-b" class="tile" style="left:135px;top:18px">Tile B</div>
+<div id="tile-c" class="tile" style="left:255px;top:18px">Tile C</div></div>
+</section>
+<section aria-label="Evidence">
+<button id="cancel" type="button">Cancel test scenario</button>
+<button id="export" type="button">Download evidence</button>
+<strong id="summary" role="status"></strong><pre id="trace" aria-label="Test event log"></pre>
+</section>
+<script>
+'use strict'
+const by = id => document.getElementById(id);
+const log=[], drags=new Map(), completedDrags=[];
+let clicks=0, unrelated=0, submits=0, cancelled=false, postCancel=0, peak=0;
+const record=(kind,target,e,extra={})=>{
+ const t=performance.now();
+ log.push({kind,target,t:Number(t.toFixed(3)),trusted:e?.isTrusted===true,afterCancel:cancelled,...extra});
+ if(log.length>5000)log.shift();
+ by('summary').textContent='Clicks '+clicks+' | Unrelated '+unrelated+' | Finalized '+submits+' | Peak drag overlap '+peak+' | Attempts after cancel '+postCancel;
+ by('trace').textContent=log.slice(-30).map(x=>JSON.stringify(x)).join('\n');
+};
+const mutation=(kind,id,e,apply)=>{
+ if(cancelled){postCancel++;record('rejected-after-cancel',id,e,{operation:kind});return;}
+ apply();record(kind,id,e);
+};
+by('clickTarget').addEventListener('click',e=>mutation('click','clickTarget',e,()=>{by('count').value=String(++clicks)}));
+by('unrelated').addEventListener('click',e=>mutation('unrelated','unrelated',e,()=>{unrelated++}));
+const lastValues=new Map();
+by('form').addEventListener('focusin',e=>record('focus',e.target.id,e));
+by('form').addEventListener('input',e=>{
+ if(e.target.tagName!=='INPUT')return;
+ if(cancelled){
+   e.target.value=lastValues.get(e.target.id)||'';
+   postCancel++;record('rejected-after-cancel',e.target.id,e,{operation:'input'});return;
+ }
+ lastValues.set(e.target.id,e.target.value);
+ record('input',e.target.id,e,{length:e.target.value.length});
+});
+by('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(cancelled){postCancel++;record('rejected-after-cancel','form',e,{operation:'submit'});return;}
+ const expect={profile:'ALPHA',address:'BETA',order:'GAMMA',extra:'DELTA'};
+ if(submits || [...by('form').querySelectorAll('input')].some(x=>x.value!==expect[x.id])){
+   record('rejected-submit','form',e);return;
+ }
+ by('submitCount').value=String(++submits);
+ record('submit','form',e);
+});
+by('add').addEventListener('click',e=>mutation('added','extra',e,()=>{
+ if(!by('extra')){
+   const label=document.createElement('label'), input=document.createElement('input');
+   input.id='extra';input.required=true;label.append('Extra ',input);by('dynamic').append(label);
+ }
+}));
+by('remove').addEventListener('click',e=>mutation('removed','extra',e,()=>{by('dynamic').replaceChildren();lastValues.delete('extra')}));
+for(const tile of document.querySelectorAll('.tile')){
+ tile.addEventListener('pointerdown',e=>{
+  if(cancelled){postCancel++;record('rejected-after-cancel',tile.id,e,{operation:'drag'});return;}
+  if(drags.has(e.pointerId)||[...drags.values()].some(x=>x.tile===tile))return;
+  const x={tile,pointer:e.pointerId,start:performance.now(),x:e.clientX,y:e.clientY,left:tile.offsetLeft,top:tile.offsetTop,trusted:e.isTrusted};
+  drags.set(e.pointerId,x);peak=Math.max(peak,drags.size);
+  if(e.isTrusted)tile.setPointerCapture(e.pointerId);
+  record('pointer-down',tile.id,e,{pointer:e.pointerId});
+ });
+ tile.addEventListener('pointermove',e=>{
+  const d=drags.get(e.pointerId);if(!d||d.tile!==tile||cancelled)return;
+  tile.style.left=Math.max(0,Math.min(by('canvas').clientWidth-tile.offsetWidth,d.left+e.clientX-d.x))+'px';
+  tile.style.top=Math.max(0,Math.min(by('canvas').clientHeight-tile.offsetHeight,d.top+e.clientY-d.y))+'px';
+ });
+ const end=(e,kind)=>{
+  const d=drags.get(e.pointerId);if(!d||d.tile!==tile)return;
+  drags.delete(e.pointerId);
+  if(kind==='pointer-up')completedDrags.push({target:tile.id,pointer:e.pointerId,start:d.start,end:performance.now(),browserTrusted:d.trusted&&e.isTrusted,from:[d.left,d.top],to:[tile.offsetLeft,tile.offsetTop]});
+  record(kind,tile.id,e,{pointer:e.pointerId,left:tile.offsetLeft,top:tile.offsetTop});
+ };
+ tile.addEventListener('pointerup',e=>end(e,'pointer-up'));
+ tile.addEventListener('pointercancel',e=>end(e,'pointer-cancel'));
+}
+by('cancel').addEventListener('click',e=>{record('cancel','scenario',e);cancelled=true;drags.clear()});
+window.fixtureEvidence=()=>({schema:'harness-acceptance-v1',clicks,unrelated,submits,peak,postCancel,cancelled,completedDrags,log:[...log]});
+by('export').addEventListener('click',()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify(window.fixtureEvidence(),null,2)],{type:'application/json'}));
+ const anchor=document.createElement('a');anchor.href=url;anchor.download='harness-fixture-evidence.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+record('ready','scenario');
+</script>
+</html>
