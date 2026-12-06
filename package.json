@@ -1,6 +1,6 @@
 {
   "name": "dsh-computer-use",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Computer Use 插件：虚拟鼠标真人操作 + 原生视觉模型接入（deepseek-v4-flash-vision-exp 直读截图），screen_observe 等 12 个模型友好工具",
   "type": "module",
   "main": "index.js",
@@ -17,8 +17,8 @@
       "patch": "cordis.patch.yml"
     },
     "compatibility": {
-      "node": ">=22.18.0",
-      "dsh": ">=0.1.2-rc.1"
+      "node": "^24.22.3 || >=26.13.1",
+      "dsh": "0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3"
     },
     "permissions": {
       "summary": "通过宿主 spawn 以非 shell 固定 argv 调用 cua-driver 原生驱动本地桌面：屏幕观测（screen_observe/screen_zoom，AX 树+窗口快照）、虚拟鼠标键盘模拟（computer_click/type/key/scroll/drag/wait）、应用枚举与启动（app_list/app_launch）。内置安全护栏：危险词审批、密码框保护、过期状态拒绝、作用域权限；键盘/文本仅在后台投递被拒绝后请求用户单次批准再尝试前台模式，可能切换目标窗口焦点。点击使用独立虚拟光标，不移动用户真实鼠标。核心桌面路径不读取业务文件或额外凭据；仅当 vision fallback 无可用 llm 且用户配置了 GLM key 时，读取指定 key 来源并向 GLM 视觉 API 发起请求；插件不写入或输出 key。",
@@ -49,18 +49,19 @@
     "check": "node --check index.js && node --check lib/*.js && bash -n install.sh && bash -n uninstall.sh"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": ">=0.1.2-rc.1 <0.2.0",
-    "@deepseek-ai/schemastery": ">=3.18.2 <4"
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3",
+    "@deepseek-ai/schemastery": ">=3.18.2 <4 || 3.20.0-alpha.2"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-tools": "0.1.2-rc.1",
-    "@deepseek-ai/schemastery": "3.18.2"
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "3.19.0"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/988hj7tczd-oss/dsh-computer-use.git"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.3"
   }
 }

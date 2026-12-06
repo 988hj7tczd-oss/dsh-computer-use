@@ -7,14 +7,21 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.22.3
 
       - name: JS syntax check (node --check)
         run: |
@@ -26,18 +33,25 @@ jobs:
           bash -n uninstall.sh
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Unit tests
         run: npm test
 
+      # Earlier Bash steps check the same JS and installer files on every host.
+      # npm uses cmd.exe on Windows, which cannot expand the script’s lib/*.js glob.
       - name: Package checks
+        if: runner.os != 'Windows'
         run: npm run check
 
       - name: Check whitespace errors
         run: git diff --check
 
+      - name: Verify packed file list
+        run: npm pack --dry-run --ignore-scripts
+
       - name: Theme generator sanity (make_theme.py)
+        if: runner.os == 'Linux'
         run: |
           python3 tools/make_theme.py --output /tmp/theme.lottie
           python3 -c "import zipfile,json; z=zipfile.ZipFile('/tmp/theme.lottie'); assert json.loads(z.read('cua/theme.json'))['id']=='com.dsh.computeruse.rainbow'; print('theme OK')"

@@ -163,7 +163,7 @@ export function apply(ctx, config) {
     parameters: {
       window: {
         type: 'string',
-        description: '可选：目标窗口，传 pid 数字或标题子串（如 "访达"）。缺省选最前窗口。',
+        description: '可选：目标窗口，传应用名、进程 PID、窗口 ID 或标题子串（如 "访达"）。优先使用准确的应用名。缺省选最前窗口。',
       },
       mode: {
         type: 'string',
