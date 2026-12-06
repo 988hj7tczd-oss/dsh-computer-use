@@ -38,7 +38,10 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Earlier Bash steps check the same JS and installer files on every host.
+      # npm uses cmd.exe on Windows, which cannot expand the script’s lib/*.js glob.
       - name: Package checks
+        if: runner.os != 'Windows'
         run: npm run check
 
       - name: Check whitespace errors
