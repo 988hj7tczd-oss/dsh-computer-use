@@ -1,5 +1,17 @@
 # dsh-computer-use
 
+## 3 步桌面验收 · 3-step desktop check
+
+同一个 v0.3.3 发布包已在真实桌面完成计算器点击与回读：**macOS `4 × 7 = 28`、Windows 10 `7 × 8 = 56`**。The same stable package was tested by clicking the native Calculator and reading its result on both systems.
+
+1. **下载 / Download：** [GitHub v0.3.3 正式版 / stable release](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3)。先核对 Harness 兼容版本和安装包校验值。
+2. **启用 / Enable：** 按发布说明安装并重启 Harness。Windows 需单独启动 Cua Driver。
+3. **验证 / Verify：** 在新会话里让 Agent 只操作系统计算器，用虚拟鼠标逐个点击按钮，再从窗口读回结果。不用键盘输入或在对话里代算。
+
+[AI House 中文实测教程 / Hands-on guide](https://www.aibunkhouse.com/forum/post?id=22)
+
+**版本边界 / Scope：** 正式版为单虚拟鼠标。集群实验版可批量调度点击，但原生桌面仍按顺序执行。
+
 > **让 DeepSeek Harness 操作真实桌面。下一步：多鼠标集群。** 多个虚拟光标分工，各自对准不同的界面目标。这是我们正在探索的方向。
 >
 > **Desktop control for DeepSeek Harness, with multi-cursor swarm in development.**
