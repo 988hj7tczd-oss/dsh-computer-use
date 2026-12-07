@@ -48,7 +48,7 @@
 |---|---|---|
 | **harness-desktop** | 开箱即用的 DeepSeek Harness 桌面客户端 · Ready-to-use desktop client | [下载 / Download](https://github.com/988hj7tczd-oss/harness-desktop/releases) |
 | **AI House** | 用一个小任务验收电脑操作，并交流使用经验 · A practical Computer Use checklist and community discussion | [实测与讨论 / Field guide & discussion](https://www.aibunkhouse.com/forum/post?id=22) · [工具中心 / Tools](https://www.aibunkhouse.com/tools) |
-| **npm** | 安装和查看包信息 · Install and inspect the package | [dsh-computer-use](https://www.npmjs.com/package/dsh-computer-use) |
+| **npm** | 旧版包信息（0.3.1，非正式版下载入口） · Older package metadata (0.3.1, not the stable download) | [dsh-computer-use](https://www.npmjs.com/package/dsh-computer-use) |
 | **awesome-dsh-plugin** | 发现更多 DeepSeek Harness 插件 · Discover more plugins | [Plugin list](https://github.com/988hj7tczd-oss/awesome-dsh-plugin) |
 | **Gitee 镜像** | 国内访问入口 · China mirror | [Gitee](https://gitee.com/jerryweizhihao/dsh-computer-use) |
 
@@ -130,18 +130,20 @@ flowchart LR
 
 ## 快速开始
 
-### 方式一：使用 harness-desktop
+### 方式一（推荐）：用 GitHub 正式安装包安装到 Harness
 
 **v0.3.3 兼容范围：** DeepSeek Harness `0.2.2-rc.5` 、`0.2.3-alpha.2` 或 `0.2.3-alpha.3`，Node.js `24.22.3+`（24.x）或 `26.13.1+`。本包是独立社区插件，不是官方 Computer Use。请先在独立 profile 中只启用这一套桌面操作插件，避免工具混用。
 
 **Windows 驱动前置：** 仅安装插件不会启动 Cua Driver。请使用 Cua Driver 已安装的启动方式，或在当前 Windows 桌面用户的终端运行驱动全路径加 `serve`；保持该进程运行。打开 Harness 新会话后，先让它打开计算器并点按按钮，确认读回结果。此版是单虚拟鼠标，不包含多鼠标并行。
+
+先从 GitHub 下载 [v0.3.3 正式安装包](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/dsh-computer-use-0.3.3.tgz)，用 [SHA-256 校验文件](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/SHA256SUMS) 核对下载的文件。已有 Harness 可直接从安装插件这一步开始。
 
 普通桌面用户建议先下载 [harness-desktop](https://github.com/988hj7tczd-oss/harness-desktop/releases)。它是一个开箱即用的 DeepSeek Harness 桌面客户端，支持 macOS、Windows 和 Linux。
 
 ```text
 1. 下载并启动 harness-desktop
 2. 完成首启配置
-3. 安装本插件
+3. 在 Harness 插件页选择「第三方插件」，填入已校验的 .tgz 文件路径
 4. 重启 harness-desktop
 5. 在对话中让 Agent 操作桌面
 ```
@@ -180,11 +182,9 @@ export DSH_HOME="/path/to/your/dsh-home"
 
 如果系统不支持符号链接，请使用宿主 DSH 的插件管理方式，或按照 `docs/store-evidence.md` 中的手动安装说明操作。
 
-### 方式三：npm 包
+### npm：旧版包，不用于安装 v0.3.3
 
-```bash
-npm install -g dsh-computer-use
-```
+npm 的 `latest` 标签目前仍指向 **0.3.1**（2026-12-07 核实）。不要用 npm 命令安装本页的正式版。Windows 上已有 0.3.1 导致 Harness 0.2.3-alpha.2 无法启动的[反馈](https://github.com/988hj7tczd-oss/dsh-computer-use/issues/30)。请使用上面的 GitHub 正式安装包。
 
 安装后仍需要让 DSH profile 加载该 bundle，并确认 `cua-driver` 已经安装且在 `PATH` 中，或设置：
 
@@ -461,7 +461,7 @@ It can inspect desktop windows, expose actionable AX/UIA elements, use a screens
 
 **Windows driver prerequisite:** Installing the plugin does not start Cua Driver. Start the installed driver in the current interactive Windows user session (run the full driver executable path with `serve`), and leave the process running. In a new Harness session, launch Calculator and verify click readback. This is the single-pointer release, not native parallel multi-pointer input.
 
-Download [harness-desktop](https://github.com/988hj7tczd-oss/harness-desktop/releases), the ready-to-use DeepSeek Harness desktop client. After the host is installed, install this plugin and restart the host.
+**Recommended: install the GitHub stable archive.** Download the [v0.3.3 plugin archive](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/dsh-computer-use-0.3.3.tgz) and check it against [SHA256SUMS](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/SHA256SUMS). In Harness, open Plugins, choose the third-party plugin option, select the verified local `.tgz`, and restart Harness. If you do not already have the desktop client, first download [harness-desktop](https://github.com/988hj7tczd-oss/harness-desktop/releases).
 
 ### Install from source
 
@@ -482,11 +482,9 @@ export DSH_HOME="/path/to/your/dsh-home"
 ./install.sh
 ```
 
-### Install the npm package
+### npm: older package, not the v0.3.3 installer
 
-```bash
-npm install -g dsh-computer-use
-```
+The npm `latest` tag still points to **0.3.1** (checked December 7, 2026). Do not use npm to install the stable release described here. A Windows user [reported](https://github.com/988hj7tczd-oss/dsh-computer-use/issues/30) that 0.3.1 prevented Harness 0.2.3-alpha.2 from starting. Use the GitHub stable archive above instead.
 
 Make sure the host loads the bundle and that `cua-driver` is available in `PATH`, or set `CUA_DRIVER_BIN` to its absolute path.
 
