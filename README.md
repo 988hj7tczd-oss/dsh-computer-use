@@ -1,5 +1,7 @@
 # dsh-computer-use
 
+**正式版下载 / Stable download（Mac 与 Win10 同一包）：** [直接下载 v0.3.3 安装包（.tgz）](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/dsh-computer-use-0.3.3.tgz) · [SHA-256 校验文件](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/SHA256SUMS) · [AI House 安装与实测教程](https://www.aibunkhouse.com/forum/post?id=22)
+
 ## 3 步桌面验收 · 3-step desktop check
 
 同一个 v0.3.3 发布包已在真实桌面完成计算器点击与回读：**macOS `4 × 7 = 28`、Windows 10 `7 × 8 = 56`**。The same stable package was tested by clicking the native Calculator and reading its result on both systems.
