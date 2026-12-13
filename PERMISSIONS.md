@@ -9,6 +9,7 @@
   - 虚拟鼠标键盘模拟：`computer_click` / `computer_double_click` / `computer_right_click` / `computer_type` / `computer_key` / `computer_scroll` / `computer_drag` / `computer_wait`
   - 应用枚举与启动：`app_list` / `app_launch`
 - `cua-driver` 可执行文件来源：环境变量 `CUA_DRIVER_BIN` 显式指定，或 `PATH` 查找；缺失时返回结构化错误（含自救指引），不静默。
+- 安全修订候选：不执行坐标点击、按键或拖拽，不向当前焦点输入，不进行前台重试。只向通过检查、带有效令牌的明确元素执行点击或后台文本输入。
 - 内置安全护栏（所有工具统一走 `guard()` 包装）：**危险词审批**（敏感目标操作先请求用户确认）、**密码框保护**（检测到密码输入目标时拒绝）、**过期状态拒绝**（观测快照过期后拒绝执行）、**作用域权限**（仅授权应用/窗口内操作）。
 - 键盘/文本动作优先使用后台投递；仅当驱动明确拒绝后台投递并建议前台模式，且当前工具/平台支持该模式时，才通过宿主 `approval` 服务请求本次授权。未获 `allowed-once` 时不切换焦点、不重试。
 

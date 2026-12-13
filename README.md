@@ -1,6 +1,8 @@
 # dsh-computer-use
 
-> **让 DeepSeek Harness 像人一样操作桌面。** 观察屏幕、定位界面元素、移动独立虚拟光标、点击、输入、滚动和拖拽。
+> 安全修订候选 / Security-fix candidate：以下操作边界仅适用于这份候选代码，未包含在已发布的 v0.3.3 安装包中。候选已通过模拟驱动回归，尚未完成 macOS/Windows 原生桌面重新验收。 / These limits apply to this candidate, not the published v0.3.3 archive. Mock-driver regressions passed; native desktop retesting is pending.
+
+> **让 DeepSeek Harness 像人一样操作桌面。** 观察屏幕、定位界面元素、移动独立虚拟光标、点击、输入和滚动。
 >
 > **Give DeepSeek Harness a safe, observable Computer Use layer.** Observe desktop applications, locate UI elements, and act through an isolated virtual cursor.
 
@@ -74,7 +76,7 @@ flowchart LR
 
 1. **先观察，再操作**：没有新鲜观察快照时，动作会被拒绝；
 2. **模型所见即所点**：元素编号和坐标来自同一窗口截图空间；
-3. **语义优先**：优先使用 `element` 编号，坐标模式保留视觉操作自由度；
+3. **验证目标**：点击和输入只能使用带令牌的 `element` 编号；
 4. **失败关闭**：目标不明确、快照过期、应用不在白名单时不继续执行。
 
 ## 能力一览
@@ -84,8 +86,8 @@ flowchart LR
 | 屏幕观察 | 读取目标窗口元数据、Accessibility/AX/UIA 元素和坐标 |
 | 三种观察模式 | `ax` 零视觉 Token、`native` 主模型直读图片、`vision` 视觉观察者 |
 | 独立虚拟光标 | 点击、双击、右键会显示虚拟光标移动和操作过程，不抢用户真实鼠标 |
-| 文本与快捷键 | 输入文本、发送 `return`、`cmd+c`、`ctrl+shift+p` 等按键 |
-| 滚动与拖拽 | 支持上下左右滚动和窗口本地截图坐标拖拽 |
+| 文本输入 | 仅后台输入到明确识别的普通文本控件 |
+| 滚动 | 支持上下左右滚动；坐标拖拽停用 |
 | 应用管理 | 列出运行中的应用，后台启动应用，按需前置窗口 |
 | 安全护栏 | 快照 TTL、应用白名单、危险操作审批、密码框保护 |
 | 跨平台 | macOS 已验证；Windows/Linux 需按真实环境完成平台验收 |
@@ -96,13 +98,13 @@ flowchart LR
 |---|---|---|
 | `screen_observe` | 获取窗口、AX/UIA 元素、坐标或截图 | `window`, `mode`, `query`, `maxElements` |
 | `screen_zoom` | 截取并放大窗口局部区域 | `window_id`, `pid`, `x1`, `y1`, `x2`, `y2` |
-| `computer_click` | 点击元素或截图坐标 | `element` 或 `x,y`，可选 `count` |
-| `computer_double_click` | 双击元素或坐标 | `element` 或 `x,y` |
-| `computer_right_click` | 右键点击元素或坐标 | `element` 或 `x,y` |
-| `computer_type` | 向焦点或指定元素输入文本 | `text`, 可选 `element` |
-| `computer_key` | 发送按键或快捷键 | `key`，例如 `return`、`cmd+c` |
+| `computer_click` | 点击已验证元素 | `element`，可选 `count` |
+| `computer_double_click` | 双击已验证元素 | `element` |
+| `computer_right_click` | 右键点击已验证元素 | `element` |
+| `computer_type` | 向指定普通文本控件后台输入 | `text`, `element` |
+| `computer_key` | 停用：无法验证焦点 | 不执行 |
 | `computer_scroll` | 在目标窗口滚动 | `direction`, `amount`, 可选 `element` |
-| `computer_drag` | 拖拽窗口中的区域 | `from_x`, `from_y`, `to_x`, `to_y` |
+| `computer_drag` | 停用：无法验证坐标目标 | 不执行 |
 | `computer_wait` | 等待界面加载或动画完成 | `ms`，最大 60000 |
 | `app_list` | 列出正在运行的应用 | 无 |
 | `app_launch` | 启动应用 | `name` 或 `bundle_id`，可选 `bring_to_front` |
@@ -200,7 +202,7 @@ app_list / app_launch
         ↓
 screen_observe
         ↓
-computer_click / computer_type / computer_key
+computer_click / computer_type
         ↓
 computer_wait（如需等待）
         ↓
@@ -256,31 +258,9 @@ native（当前路由支持图片时）
   → ax（返回可用的界面树信息或明确错误）
 ```
 
-## 坐标语义
+## 坐标仅用于观察
 
-从 v0.2.0 起，所有坐标均为：
-
-> **窗口本地截图像素（window-local screenshot pixels）**
-
-这意味着：
-
-- 坐标原点在目标窗口左上角；
-- `screen_observe` 输出的 `@(x,y)` 与 `computer_click(x=,y=)` 使用同一坐标系；
-- 不需要乘以 2；
-- 不需要加屏幕坐标或窗口偏移；
-- 使用 `screen_zoom` 时，返回图片是局部区域，但点击仍应使用整窗截图坐标。
-
-优先使用：
-
-```text
-computer_click(element=5)
-```
-
-只有在元素无法通过 AX/UIA 识别，或视觉模式给出坐标时，才使用：
-
-```text
-computer_click(x=640, y=420)
-```
+`screen_observe` 中的坐标是目标窗口截图内的像素。坐标和截图不用于执行点击或拖拽。点击使用带有效令牌的观察编号，例如 `computer_click(element=5)`。如果界面未提供可验证的元素，由用户操作。
 
 ## 安全模型
 
@@ -291,20 +271,16 @@ computer_click(x=640, y=420)
 3. **应用白名单**：配置 `allowedApps` 后，只允许指定应用接受操作；
 4. **危险操作审批**：元素标签命中删除、支付、购买、转账、退出登录等词时请求用户确认；
 5. **密码框保护**：检测到 `AXSecureTextField` / `AXPasswordField` 时拒绝自动输入；
-6. **键盘前台重试审批**：键盘/文本优先后台投递；只有驱动明确拒绝后台投递并建议前台模式、且当前工具/平台支持时，才请求用户对本次前台重试授权；未获 `allowed-once` 不切换焦点、不重试；
+6. **只允许可验证的输入**：明确编号的普通文本控件只接收后台投递；不切换焦点、不重试前台；
 7. **固定 argv 调用**：通过宿主以非 shell 方式启动 `cua-driver`；
 8. **权限边界声明**：核心桌面路径不读取业务文件或额外凭据；仅当用户配置视觉 GLM fallback 时，才读取指定 key 来源并向 GLM API 发起请求；没有 npm lifecycle 安装脚本。
 
 ### 重要限制
 
-语义安全检测依赖观察到的元素标签，主要对 `element` 编号模式有效：
-
-- `x/y` 坐标模式无法提前知道目标语义，主要依赖快照 TTL 和可见操作；
-- `computer_type` 和 `computer_key` 作用于当前焦点时，无法预判最终目标内容；
-- 驱动拒绝后台键盘/文本投递时，前台重试会先请求本次用户批准；授权后可能切换目标窗口焦点；
-- `computer_key` 不会阻止 `cmd+q`、`ctrl+alt+delete` 等系统快捷键；
-- 不要把本插件的操作权限授予不可信 Agent；
-- 密码、API Key 和其他敏感信息必须由用户本人输入。
+- 点击需要可识别标签、角色和令牌。没有令牌时不会退回坐标点击。
+- 只向可识别的非敏感普通文本控件后台输入。不允许焦点输入、前台重试、原始按键或坐标拖拽。
+- 未知或非普通文本角色（包括不能确认的 UIA 文本控件）不接收输入。标签词检查不是完整的 UI 语义验证，请勿将操作权限授予不可信 Agent。
+- 密码、API Key 和其他敏感信息由用户本人输入。
 
 ## 配置
 
@@ -478,13 +454,13 @@ On Windows, the official installer layout is also detected automatically at
 |---|---|---|
 | `screen_observe` | Observe a window, AX/UIA elements, coordinates, or a screenshot | `window`, `mode`, `query`, `maxElements` |
 | `screen_zoom` | Capture a smaller region for visual inspection | `window_id`, `pid`, `x1`, `y1`, `x2`, `y2` |
-| `computer_click` | Click an element or screenshot coordinate | `element` or `x,y`; optional `count` |
-| `computer_double_click` | Double-click an element or coordinate | `element` or `x,y` |
-| `computer_right_click` | Right-click an element or coordinate | `element` or `x,y` |
-| `computer_type` | Type into the focused or selected field | `text`, optional `element` |
-| `computer_key` | Send a key or shortcut | `key`, e.g. `return`, `cmd+c` |
+| `computer_click` | Click a verified element | `element`; optional `count` |
+| `computer_double_click` | Double-click a verified element | `element` |
+| `computer_right_click` | Right-click a verified element | `element` |
+| `computer_type` | Type in background into a verified normal text control | `text`, `element` |
+| `computer_key` | Disabled: focus cannot be verified | Not executed |
 | `computer_scroll` | Scroll a target window | `direction`, `amount`, optional `element` |
-| `computer_drag` | Drag between screenshot coordinates | `from_x`, `from_y`, `to_x`, `to_y` |
+| `computer_drag` | Disabled: coordinate targets cannot be verified | Not executed |
 | `computer_wait` | Wait for a page load or animation | `ms`, max 60000 |
 | `app_list` | List running applications | none |
 | `app_launch` | Launch an application | `name` or `bundle_id`; optional `bring_to_front` |
@@ -496,14 +472,14 @@ app_list / app_launch
         ↓
 screen_observe
         ↓
-computer_click / computer_type / computer_key
+computer_click / computer_type
         ↓
 computer_wait
         ↓
 screen_observe to verify the result
 ```
 
-A snapshot is observation-local. If the UI changes, observe again before using an element index or coordinate from the previous state.
+A snapshot is observation-local. If the UI changes, observe again before reusing an element index.
 
 ## Observation modes
 
@@ -523,23 +499,9 @@ native → vision → ax
 
 The plugin chooses a path that is available and returns an explicit error when no visual route can be used.
 
-## Coordinate semantics
+## Coordinates are for observation only
 
-Since v0.2.0, all coordinates are **window-local screenshot pixels**:
-
-- the origin is the top-left corner of the target window;
-- coordinates returned by `screen_observe` and coordinates accepted by `computer_click` share the same space;
-- do not multiply by two;
-- do not add a screen or window offset;
-- `screen_zoom` returns a cropped image, but click coordinates remain coordinates in the full-window screenshot space.
-
-Prefer semantic element actions:
-
-```text
-computer_click(element=5)
-```
-
-Use `x,y` when the target is not exposed through AX/UIA or when a visual observer provides coordinates.
+Screenshot coordinates are local to the target window. Click with a verified observation index, such as `computer_click(element=5)`. If the UI exposes no verifiable element, act manually.
 
 ## Security model
 
@@ -550,13 +512,11 @@ The plugin includes:
 3. **Application allowlists**: `allowedApps` can restrict the operation scope;
 4. **Risky-action approval**: labels such as delete, pay, purchase, transfer, or sign out can require user approval;
 5. **Password-field protection**: automated typing into password fields is refused;
-6. **Keyboard foreground retry approval**: keyboard/text actions use background delivery first; after an explicit driver refusal and only where the driver supports the mode, foreground retry requires one-time user approval. Without approval, focus is not changed and no retry occurs;
+6. **Verified input only**: text delivery must target a known normal text control and stay in the background; no foreground retry;
 7. **Fixed non-shell driver invocation**: the host starts `cua-driver` with fixed argv;
 8. **Explicit permission boundaries**: the core desktop path does not read business files or extra credentials. The optional GLM fallback reads only its configured key source and sends an HTTPS request to the GLM vision API; there are no npm lifecycle scripts.
 
-Semantic checks are strongest for `element`-based actions. Coordinate actions and unfocused `computer_type`/`computer_key` calls cannot predict the final semantic target. `computer_key` does not validate system shortcuts. Do not give this capability to an untrusted agent, and always type passwords and secrets yourself.
-
-If the driver reports `background_unavailable`, the plugin asks for one-time approval before retrying in foreground mode where the current tool/platform supports it; that retry may bring the target window forward. Rejecting or lacking approval leaves the action refused.
+The guard refuses raw coordinate clicks, drag, raw keys, and focus-only typing. A click needs a recognized role, label and token; a missing token never falls back to coordinates. Unknown/custom roles (including UIA text controls that cannot be classified) do not receive text. A label check cannot prove the eventual effect of an arbitrary UI control. Do not give this capability to an untrusted agent; enter passwords and other credentials yourself.
 
 ## Configuration
 
@@ -606,7 +566,7 @@ The macOS path has been verified in the project evidence. Windows and Linux stil
 | `native` rejected | Main route is not image-capable | Switch to an image-capable model or use `vision` |
 | Vision model unavailable | Provider/model lacks image input declaration | Configure `visionProvider` / `visionModel` |
 | GLM fallback unavailable | Missing `ZHIPU_API_KEY` or rate limit | Configure the key or use a Harness vision model |
-| `background_unavailable` | Driver cannot deliver keyboard/text in the background | Approve the one-time foreground retry if changing window focus is acceptable |
+| `background_unavailable` | Driver cannot deliver keyboard/text in the background | This candidate refuses foreground retry; use the UI manually |
 | Risky action rejected | User approval was not granted | Follow the approval result; do not bypass the guard |
 | Windows elevated window rejected | Target has a higher privilege level | Use a regular-user window |
 

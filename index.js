@@ -34,6 +34,7 @@ import {
   click, doubleClick, rightClick, typeText, key, scroll, drag, wait, listApps, launchApp,
 } from './lib/actions.js'
 import { guard } from './lib/guard.js'
+import { getSnapshot } from './lib/snapshot.js'
 import { cuaCall, CUA_SESSION } from './lib/cua.js'
 
 export const name = 'dsh-computer-use'
@@ -111,15 +112,7 @@ export function renderWithImage(_args, value) {
 const TARGET_PARAMS = {
   element: {
     type: 'integer',
-    description: 'screen_observe 输出的元素编号（如 5）。与 x/y 二选一，优先。',
-  },
-  x: {
-    type: 'integer',
-    description: '窗口本地截图像素 x（screen_observe 的截图坐标系，模型所见即所点）。与 element 二选一。',
-  },
-  y: {
-    type: 'integer',
-    description: '窗口本地截图像素 y。',
+    description: 'screen_observe 输出的元素编号（如 5），目标须有有效令牌。',
   },
 }
 
@@ -144,8 +137,12 @@ export function apply(ctx, config) {
   /** 统一包装：先过安全护栏，再执行实现（exec 透传给需要 route 的实现）。 */
   const wrap = (toolName, impl) => async (args, exec) => {
     try {
+      const before = getSnapshot()
       const g = await guard(ctx, cfg, toolName, args, exec)
       if (!g.ok) return { ok: false, result: `✗ ${g.reason}` }
+      if (before !== getSnapshot() && toolName.startsWith('computer_') && toolName !== 'computer_wait') {
+        return { ok: false, result: '✗ 观察目标已变更，请重新观察。' }
+      }
       return await impl(args, cfg, exec)
     } catch (err) {
       return { ok: false, result: `✗ ${err.message}` }
@@ -156,7 +153,7 @@ export function apply(ctx, config) {
     name: 'screen_observe',
     description:
       '观察屏幕：对目标窗口生成"编号 + 控件 + 坐标"的界面树（AX 语义，零视觉 token 成本）。' +
-      '操作电脑前必须先调用本工具取得快照；之后用 computer_click(element=[编号]) 或 computer_click(x=,y=) 操作（坐标为窗口本地截图像素）。' +
+      '操作电脑前必须先调用本工具取得快照；之后用 computer_click(element=[编号]) 操作，不接受坐标点击。' +
       'mode 选择：ax（默认，零成本树）/ vision（DeepSeek 视觉观察者结构化描述，免 ZHIPU key）/ native（截图直读，当前对话模型直接看图，需模型支持图片输入）。' +
       'AX 树无法解析（游戏/Canvas/Electron）时自动降级：native（若当前模型支持图片）→ vision → ax。' +
       '快照默认 30 秒过期，过期后需重新观察。',
@@ -211,7 +208,7 @@ export function apply(ctx, config) {
       '区域截图直读：裁剪窗口某块区域（截图像素坐标）为 ≤500px JPEG 并以图片返回，当前对话模型直接看图。' +
       '用于"放大某块区域细看"（小字、图标、图表），图片 token 远小于整窗截图。' +
       '坐标范围可用 screen_observe 的结果里的窗口截图尺寸（截图像素）估算；返回的图片即所见区域，' +
-      '之后 computer_click(x=,y=) 的坐标仍指整窗截图像素 —— 若需要点击 zoom 图内坐标，请先看参照。',
+      '截图只用于观察；点击必须提供带令牌的元素编号。',
     parameters: {
       pid: { type: 'integer', description: '可选：目标窗口所属进程 pid（screen_observe 输出）；缺省按 window_id 解析。' },
       window_id: { type: 'integer', required: true, description: '目标窗口 id（screen_observe 或 app_list 输出）。' },
@@ -226,7 +223,7 @@ export function apply(ctx, config) {
 
   ctx.tools.register(defineTool({
     name: 'computer_click',
-    description: '点击：传入 screen_observe 输出的元素编号（element），或窗口截图像素坐标（x,y）。点击的是 cua-driver 的虚拟光标，不抢真实鼠标。',
+    description: '点击：传入 screen_observe 输出的元素编号（element），不接受坐标点击。点击的是 cua-driver 的虚拟光标，不抢真实鼠标。',
     parameters: { ...TARGET_PARAMS, count: { type: 'integer', description: '可选：点击次数，默认 1。' } },
     output: OUT(),
     execute: wrap('computer_click', (args, cfg2) => click(args, cfg2)),
@@ -234,7 +231,7 @@ export function apply(ctx, config) {
 
   ctx.tools.register(defineTool({
     name: 'computer_double_click',
-    description: '双击：element 编号 或 x/y 坐标。',
+    description: '双击：使用带有效令牌的元素编号。',
     parameters: TARGET_PARAMS,
     output: OUT(),
     execute: wrap('computer_double_click', (args, cfg2) => doubleClick(args, cfg2)),
@@ -242,7 +239,7 @@ export function apply(ctx, config) {
 
   ctx.tools.register(defineTool({
     name: 'computer_right_click',
-    description: '右键点击：element 编号 或 x/y 坐标。',
+    description: '右键点击：使用带有效令牌的元素编号。',
     parameters: TARGET_PARAMS,
     output: OUT(),
     execute: wrap('computer_right_click', (args, cfg2) => rightClick(args, cfg2)),
@@ -250,22 +247,18 @@ export function apply(ctx, config) {
 
   ctx.tools.register(defineTool({
     name: 'computer_type',
-    description: '文本输入：向当前焦点（或指定元素）输入一段文本。若驱动拒绝后台投递，前台重试会先请求本次用户批准并可能切换窗口焦点。不要在密码框使用——密码必须由用户本人输入（敏感输入保护）。',
+    description: '文本输入：只向可验证的普通文本控件后台输入，必须指定编号；不向当前焦点输入，也不重试前台输入。密码须由本人输入。',
     parameters: {
       text: { type: 'string', required: true, description: '要输入的文本。' },
       element: TARGET_PARAMS.element,
     },
     output: OUT(),
-    execute: wrap('computer_type', (args, cfg2, exec) => typeText(args, cfg2, {
-      approval: ctx.approval,
-      agent: exec?.agent,
-      signal: exec?.signal,
-    })),
+    execute: wrap('computer_type', (args, cfg2) => typeText(args, cfg2)),
   }))
 
   ctx.tools.register(defineTool({
     name: 'computer_key',
-    description: '按键 / 快捷键：如 return、tab、escape、cmd+c、shift+tab。若驱动拒绝后台投递，前台重试会先请求本次用户批准并可能切换窗口焦点。',
+    description: '按键暂不可用：无法验证当前焦点的控制目标。',
     parameters: {
       key: { type: 'string', required: true, description: '按键名或组合（示例: return / cmd+c / shift+tab / cmd+shift+p）。' },
     },
@@ -291,7 +284,7 @@ export function apply(ctx, config) {
 
   ctx.tools.register(defineTool({
     name: 'computer_drag',
-    description: '拖拽：在快照窗口内从 (from_x,from_y) 拖到 (to_x,to_y)，坐标为窗口本地截图像素。',
+    description: '坐标拖拽暂不可用：无法验证起点和终点的控制目标。',
     parameters: {
       from_x: { type: 'integer', required: true, description: '起点 x（截图像素）。' },
       from_y: { type: 'integer', required: true, description: '起点 y。' },
