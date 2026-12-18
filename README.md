@@ -1,10 +1,14 @@
 # dsh-computer-use
 
-**正式版下载 / Stable download（Mac 与 Win10 同一包）：** [直接下载 v0.3.3 安装包（.tgz）](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/dsh-computer-use-0.3.3.tgz) · [SHA-256 校验文件](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.3/SHA256SUMS) · [AI House 安装与实测教程](https://www.aibunkhouse.com/forum/post?id=22)
+**正式版下载 / Stable download：** [v0.3.4 安装包（.tgz）](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.4/dsh-computer-use-0.3.4.tgz) · [SHA-256 校验文件 / Checksums](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/download/v0.3.4/SHA256SUMS) · [发布说明 / Release notes](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.4)
 
-## 3 步桌面验收 · 3-step desktop check
+**v0.3.4 验收范围：** macOS 已实测；Windows 和 Linux 的原生桌面尚未验收。本版不含多鼠标集群，暂停原始按键和坐标拖拽。点击和普通文本输入需要可验证的控件编号。
 
-同一个 v0.3.3 发布包已在真实桌面完成计算器点击与回读：**macOS `4 × 7 = 28`、Windows 10 `7 × 8 = 56`**。The same stable package was tested by clicking the native Calculator and reading its result on both systems.
+**v0.3.4 verification scope:** Native desktop use was tested on macOS only. Windows and Linux are not yet verified for this release. Mouse swarm is not included. Raw key actions and coordinate dragging are disabled. Clicks and ordinary text entry require a verifiable control ID.
+
+## v0.3.3 历史桌面验收 · Historical desktop check
+
+同一个 v0.3.3 发布包已在真实桌面完成计算器点击与回读：**macOS `4 × 7 = 28`、Windows 10 `7 × 8 = 56`**。The same v0.3.3 package was tested by clicking the native Calculator and reading its result on both systems.
 
 1. **下载 / Download：** [GitHub v0.3.3 正式版 / stable release](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3)。先核对 Harness 兼容版本和安装包校验值。
 2. **启用 / Enable：** 按发布说明安装并重启 Harness。Windows 需单独启动 Cua Driver。
@@ -22,7 +26,8 @@
 
 *概念图 / Concept illustration：虚构界面，非实测截图。*
 
-- **[v0.3.3 正式版 / Stable](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3)：** 单虚拟鼠标，已在 macOS 和 Windows 10 桌面验收。
+- **[v0.3.3 历史版本 / Previous release](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3)：** 单虚拟鼠标，已在 macOS 和 Windows 10 桌面验收。
+- **[v0.3.4 当前正式版 / Current stable](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.4)：** macOS 已实测；Windows 和 Linux 尚未验收。
 - **[多鼠标集群实验版 / Experimental swarm](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.3-swarm.1)：** 可试用受限的批量点击调度；原生桌面操作仍按顺序执行，多光标并行尚未交付。
 
 [![CI](https://github.com/988hj7tczd-oss/dsh-computer-use/actions/workflows/ci.yml/badge.svg)](https://github.com/988hj7tczd-oss/dsh-computer-use/actions/workflows/ci.yml)
@@ -55,6 +60,8 @@
 ---
 
 # 中文文档
+
+> 下文安装步骤和能力表保留作 v0.3.3 历史参考。安装 v0.3.4 请用页首入口，并按 [v0.3.4 发布说明](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.4) 核对功能和验收范围。
 
 ## 这是什么？
 
@@ -425,6 +432,8 @@ DSH_HOME=$PWD/.dsh-p0 ELECTRON_RUN_AS_NODE=1 \
 ---
 
 # English Documentation
+
+> The installation steps and capability tables below are historical references for v0.3.3. For v0.3.4, use the links at the top and check the [v0.3.4 release notes](https://github.com/988hj7tczd-oss/dsh-computer-use/releases/tag/v0.3.4) for supported actions and verification scope.
 
 ## What is dsh-computer-use?
 
